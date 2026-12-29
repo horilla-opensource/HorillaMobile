@@ -286,11 +286,19 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
       children: [
         if (_multi) _MultiNote(edited: _editedDays, total: _span.length),
         if (_fix != null && _mode != _Mode.request) _ReasonNote(fix: _fix!),
-        if (locked && _mode == _Mode.request)
+        if (_day?.seal != null)
+          _SealNote(seal: _day!.seal!)
+        else if (locked && _mode == _Mode.request)
           const _Notice(
             icon: Icons.lock_outline,
             text:
                 'This Day Is Approved, Corrections Go Through A Fix Request.',
+          ),
+        if (_mode == _Mode.review)
+          const _Notice(
+            icon: Icons.lock_outline,
+            text:
+                'Approving Locks This Day, The Biometric Devices Can No Longer Change It.',
           ),
         if (!_multi && _mode != _Mode.view) _dayPicker(),
         const SizedBox(height: AppSpace.x8),
@@ -933,6 +941,65 @@ class _ReasonNote extends StatelessWidget {
         '${fix.employee.name}: ${fix.reason}'
         '${fix.reviewNote.isEmpty ? '' : '\nNote: ${fix.reviewNote}'}',
   );
+}
+
+class _SealNote extends StatelessWidget {
+  const _SealNote({required this.seal});
+
+  final DaySeal seal;
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFF067647);
+    final who = [
+      if (seal.by.isNotEmpty) 'By ${seal.by}',
+      if (seal.at.isNotEmpty) seal.at,
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.x8),
+      padding: const EdgeInsets.all(AppSpace.x12),
+      decoration: BoxDecoration(
+        color: AppColors.successBg,
+        border: Border.all(color: const Color(0xFFABEFC6)),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            seal.locked ? Icons.lock_outline : Icons.verified_outlined,
+            size: 20,
+            color: ink,
+          ),
+          const SizedBox(width: AppSpace.x8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  seal.title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+                if (who.isNotEmpty)
+                  Text(
+                    who,
+                    style: const TextStyle(fontSize: 11.5, color: ink),
+                  ),
+                Text(
+                  seal.text,
+                  style: const TextStyle(fontSize: 12, color: ink),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Notice extends StatelessWidget {

@@ -311,6 +311,32 @@ class FixRequest {
   );
 }
 
+/// The mark on a validated, approved or bulk resolved day.
+@immutable
+class DaySeal {
+  const DaySeal({
+    required this.title,
+    required this.text,
+    required this.locked,
+    this.by = '',
+    this.at = '',
+  });
+
+  final String title;
+  final String text;
+  final bool locked;
+  final String by;
+  final String at;
+
+  factory DaySeal.fromJson(Map<String, dynamic> json) => DaySeal(
+    title: json['title']?.toString() ?? '',
+    text: json['text']?.toString() ?? '',
+    locked: json['locked'] == true,
+    by: json['by']?.toString() ?? '',
+    at: json['at']?.toString() ?? '',
+  );
+}
+
 /// One day as the editor opens it.
 @immutable
 class FixDay {
@@ -320,6 +346,7 @@ class FixDay {
     required this.punches,
     required this.figures,
     this.locked = false,
+    this.seal,
     this.waiting,
   });
 
@@ -328,6 +355,9 @@ class FixDay {
   final List<PunchEntry> punches;
   final FixFigures figures;
   final bool locked;
+
+  /// How a validated or locked day was settled, null for an open one.
+  final DaySeal? seal;
   final FixRequest? waiting;
 
   factory FixDay.fromJson(Map<String, dynamic> json) => FixDay(
@@ -343,6 +373,9 @@ class FixDay {
       (json['figures'] as Map?)?.cast<String, dynamic>() ?? const {},
     ),
     locked: json['locked'] == true,
+    seal: json['seal'] is Map
+        ? DaySeal.fromJson((json['seal'] as Map).cast<String, dynamic>())
+        : null,
     waiting: json['waiting_request'] is Map
         ? FixRequest.fromJson(
             (json['waiting_request'] as Map).cast<String, dynamic>(),
