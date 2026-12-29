@@ -20,7 +20,9 @@ import '../../features/auth/ui/sign_in_screen.dart';
 import '../../features/approvals/ui/approvals_screen.dart';
 import '../../features/attendance/data/attendance_models.dart';
 import '../../features/attendance/ui/attendance_screen.dart';
-import '../../features/attendance/ui/correction_screen.dart';
+import '../../features/punchfix/ui/correction_entry.dart';
+import '../../features/punchfix/ui/punch_fix_editor_screen.dart';
+import '../../features/punchfix/ui/punch_fix_requests_screen.dart';
 import '../../features/employee/ui/directory_screen.dart';
 import '../../features/employee/ui/me_screen.dart';
 import '../../features/employee/ui/personal_info_screen.dart';
@@ -160,8 +162,23 @@ GoRouter buildRouter({
                       if (day is! AttendanceDay) {
                         return const AttendanceScreen();
                       }
-                      return CorrectionScreen(day: day);
+                      return CorrectionEntry(day: day);
                     },
+                  ),
+                  GoRoute(
+                    path: 'fix',
+                    builder: (context, state) {
+                      final args = state.extra;
+                      return PunchFixEditorScreen(
+                        args: args is FixEditorArgs
+                            ? args
+                            : FixEditorArgs(date: DateTime.now()),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'fix-requests',
+                    builder: (context, state) => const PunchFixRequestsScreen(),
                   ),
                   // On the root navigator and opened with push, so Back
                   // returns to whichever screen it was opened from (Home or

@@ -12,6 +12,7 @@ import '../../../shared/widgets/error_state_card.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../data/attendance_api.dart';
 import '../data/attendance_models.dart';
+import '../../punchfix/data/punch_fix_api.dart';
 
 class AttendanceScreen extends ConsumerWidget {
   const AttendanceScreen({super.key});
@@ -59,6 +60,46 @@ class AttendanceScreen extends ConsumerWidget {
   }
 }
 
+/// A way into the fix requests, only on a server that has them.
+class _FixRequestsEntry extends ConsumerWidget {
+  const _FixRequestsEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final supported = ref.watch(punchFixSupportedProvider).value ?? false;
+    if (!supported) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.x12),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Pressable(
+          scale: 0.99,
+          onTap: () => context.push('/time/fix-requests'),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSpace.x16,
+              vertical: 14,
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.edit_calendar_outlined, size: 20),
+                SizedBox(width: AppSpace.x12),
+                Expanded(
+                  child: Text(
+                    'Fix Requests',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AttendanceBody extends StatelessWidget {
   const _AttendanceBody({required this.data});
 
@@ -84,6 +125,7 @@ class _AttendanceBody extends StatelessWidget {
           const SizedBox(height: AppSpace.x12),
           _WeekChart(days: data.days.results),
         ],
+        const _FixRequestsEntry(),
         const SizedBox(height: AppSpace.x18),
         // No "Request correction" action in the header: a correction needs a
         // day, so it is raised by tapping that day's row rather than from a
