@@ -359,7 +359,7 @@ class _MonthGrid extends StatelessWidget {
   final bool Function(DateTime) enabled;
   final ValueChanged<DateTime> onTap;
 
-  static const _weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  static const _weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   @override
   Widget build(BuildContext context) {

@@ -53,7 +53,7 @@ void main() {
   testWidgets('weeks run Sunday to Saturday', (tester) async {
     DateTimeRange? got;
     await _open(tester, (r) => got = r);
-    final headers = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    final headers = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     expect(
       tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).whereType<String>().where(headers.contains).take(7).toList(),
       headers,
