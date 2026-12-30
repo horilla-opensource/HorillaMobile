@@ -625,33 +625,40 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
                 },
               ),
             ],
-            Row(
-              children: [
-                if (_editable)
+            if (_editable)
+              Row(
+                children: [
                   IconButton(
                     tooltip: 'Add Punch',
                     onPressed: _addPunch,
                     icon: const Icon(Icons.add_circle_outline),
                   ),
-                if (_editable && _dirty)
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _entries = _day!.punches);
-                      _preview();
-                    },
-                    child: const Text('Reset'),
-                  ),
-                const Spacer(),
-                if (_editable && _dirty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpace.x10),
-                    child: Text(
+                  if (_dirty)
+                    TextButton(
+                      onPressed: () {
+                        setState(() => _entries = _day!.punches);
+                        _preview();
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  const Spacer(),
+                  if (_dirty)
+                    Text(
                       '${opsOf(_entries).length} Changes',
                       style: const TextStyle(fontSize: 12, color: AppColors.ink3),
                     ),
-                  ),
-                ..._actions(conflict: conflict),
-              ],
+                ],
+              ),
+            // The buttons get a row of their own and wrap, so a long label never overflows a narrow screen.
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpace.x8,
+                runSpacing: AppSpace.x8,
+                children: _actions(conflict: conflict),
+              ),
             ),
           ],
         ),
@@ -673,7 +680,6 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
             expand: false,
             onPressed: _busy ? null : _reject,
           ),
-          const SizedBox(width: AppSpace.x8),
           tip(
             AppButton(
               label: 'Approve',
@@ -692,7 +698,6 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
             expand: false,
             onPressed: _busy ? null : _cancel,
           ),
-          const SizedBox(width: AppSpace.x8),
           tip(
             AppButton(
               label: 'Update',
@@ -746,12 +751,18 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
     return result;
   }
 
-  Future<void> _run(Future<void> Function() job, String done) async {
+  Future<void> _run(
+    Future<void> Function() job,
+    String done, {
+    String Function()? message,
+  }) async {
     setState(() => _busy = true);
     try {
       await job();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message?.call() ?? done)),
+      );
       context.pop(true);
     } on ApiFailure catch (failure) {
       if (!mounted) return;
@@ -772,21 +783,17 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
     final api = ref.read(punchFixApiProvider);
     if (_multi) {
       _keepDay();
+      var done = 'Requests Were Sent For Approval';
       await _run(() async {
         final sent = await api.submitMany(
           days: _edits,
+          span: [for (final d in _span) dayKey(d)],
           reason: reason,
           override: _override,
           employeeId: _employeeId,
         );
-        if (sent.skipped.isNotEmpty && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Skipped Days: ${sent.skipped.join(', ')}'),
-            ),
-          );
-        }
-      }, 'Requests Were Sent For Approval');
+        done = sentSummary(sent);
+      }, done, message: () => done);
       return;
     }
     await _run(
@@ -1176,7 +1183,9 @@ class _PunchRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
                       children: [
                         Text(
                           DateFormat('HH:mm:ss').format(entry.time),
@@ -1189,7 +1198,6 @@ class _PunchRow extends StatelessWidget {
                                 entry.removed ? TextDecoration.lineThrough : null,
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Text(
                           inn ? 'Check In' : 'Check Out',
                           style: TextStyle(

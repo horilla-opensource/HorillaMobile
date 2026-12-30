@@ -35,7 +35,48 @@ class _Fake extends PunchFixApi {
       FixFigures.fromJson(Map<String, dynamic>.from(_fig));
 }
 
+class _Waiting extends _Fake {
+  @override
+  Future<FixRequest> request(int id) async => FixRequest.fromJson({
+    'id': id,
+    'employee': {'id': 164, 'name': 'MINHAJ T'},
+    'day': '2026-12-28',
+    'status': 'requested',
+    'reason': 'Forgot',
+    'is_owner': true,
+    'figures': _fig,
+    'changes': [
+      {
+        'op': 'update', 'id': 1, 'code': 0, 'time': '2026-12-28T10:40:00',
+        'old_code': 0, 'old_time': '2026-12-28T10:29:52',
+      },
+    ],
+  });
+}
+
 void main() {
+  for (final width in [320.0, 360.0]) {
+    testWidgets('the bar of a waiting request fits a $width wide screen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [punchFixApiProvider.overrideWithValue(_Waiting())],
+        child: MaterialApp(
+          home: PunchFixEditorScreen(args: const FixEditorArgs(requestId: 7)),
+        ),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cancel Request'), findsOneWidget);
+      expect(find.text('Update'), findsOneWidget);
+      expect(find.text('1 Changes'), findsOneWidget);
+    });
+  }
+
   testWidgets('editor renders', (tester) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [punchFixApiProvider.overrideWithValue(_Fake())],

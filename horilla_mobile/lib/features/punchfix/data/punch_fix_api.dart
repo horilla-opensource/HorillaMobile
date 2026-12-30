@@ -128,9 +128,11 @@ class PunchFixApi {
     }
   }
 
-  /// A request for several days; returns the days sent and the days skipped.
-  Future<({List<String> created, List<String> skipped})> submitMany({
+  /// A request for several days; returns the days sent, skipped for a conflict and kept for punches of their own.
+  /// [span] lists every day of the range, so a day nobody opened still gets its request.
+  Future<SentDays> submitMany({
     required Map<String, DayEdit> days,
+    List<String> span = const [],
     required String reason,
     required bool override,
     int? employeeId,
@@ -140,19 +142,20 @@ class PunchFixApi {
         '/attendance/punch-fix/requests/',
         data: {
           'days': {for (final e in days.entries) e.key: e.value.toJson()},
+          if (span.isNotEmpty) 'span': span,
           'reason': reason,
           'override': override,
           if (employeeId != null) 'employee_id': employeeId,
         },
       );
       final body = (response.data as Map).cast<String, dynamic>();
+      List<String> list(String key) => [
+        for (final d in (body[key] as List? ?? const [])) '$d',
+      ];
       return (
-        created: [
-          for (final d in (body['created'] as List? ?? const [])) '$d',
-        ],
-        skipped: [
-          for (final d in (body['skipped'] as List? ?? const [])) '$d',
-        ],
+        created: list('created'),
+        skipped: list('skipped'),
+        kept: list('kept'),
       );
     } on DioException catch (e) {
       _fail(e);

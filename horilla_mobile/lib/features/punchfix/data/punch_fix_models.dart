@@ -16,6 +16,27 @@ String stamp(DateTime value) =>
 
 String dayKey(DateTime value) => stamp(value).substring(0, 10);
 
+/// What a request for several days made: the days sent, the days skipped for a
+/// conflict and the days kept as they are because they hold punches of their own.
+typedef SentDays = ({
+  List<String> created,
+  List<String> skipped,
+  List<String> kept,
+});
+
+/// The message shown once a request for several days is sent.
+String sentSummary(SentDays sent) {
+  final count = sent.created.length;
+  final parts = [
+    '$count ${count == 1 ? 'Request Was' : 'Requests Were'} Sent For Approval',
+    if (sent.skipped.isNotEmpty)
+      'Skipped For Conflicts: ${sent.skipped.join(', ')}',
+    if (sent.kept.isNotEmpty)
+      'Kept As They Are: ${sent.kept.join(', ')}',
+  ];
+  return parts.join('. ');
+}
+
 DateTime? parseStamp(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
 

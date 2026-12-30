@@ -13,7 +13,8 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../data/punch_fix_api.dart';
 import '../data/punch_fix_models.dart';
-import 'punch_fix_editor_screen.dart' show FixEditorArgs, pickerTheme;
+import 'date_range_sheet.dart';
+import 'punch_fix_editor_screen.dart' show FixEditorArgs;
 
 /// The attendance fix requests the person may see: their own and, for a
 /// manager or admin, their team's, with Approve and Reject on a waiting one.
@@ -101,14 +102,7 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
   }
 
   Future<void> _multiple() async {
-    final now = DateTime.now();
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: now.subtract(const Duration(days: 366)),
-      lastDate: now,
-      helpText: 'Request For Multiple Dates',
-      builder: pickerTheme,
-    );
+    final range = await pickDateRange(context);
     if (range == null || !mounted) return;
     await context.push(
       '/time/fix',

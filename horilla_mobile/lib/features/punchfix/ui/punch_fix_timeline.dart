@@ -398,53 +398,59 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: AppColors.bg2,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final z in _presets)
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _preset(z),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (_zoom - z).abs() < .25
-                                ? AppColors.surface
-                                : null,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: (_zoom - z).abs() < .25
-                                ? const [
-                                    BoxShadow(
-                                      color: Color(0x1A000000),
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Text(
-                            '${z.toInt()}×',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: (_zoom - z).abs() < .25
-                                  ? AppColors.ink
-                                  : AppColors.ink3,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: AppColors.bg2,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final z in _presets)
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _preset(z),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (_zoom - z).abs() < .25
+                                    ? AppColors.surface
+                                    : null,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: (_zoom - z).abs() < .25
+                                    ? const [
+                                        BoxShadow(
+                                          color: Color(0x1A000000),
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Text(
+                                '${z.toInt()}×',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: (_zoom - z).abs() < .25
+                                      ? AppColors.ink
+                                      : AppColors.ink3,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const Spacer(),
