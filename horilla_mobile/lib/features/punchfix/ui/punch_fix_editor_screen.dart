@@ -231,9 +231,9 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
         children: [
           AppTopBar(
             title: switch (_mode) {
-              _Mode.review => 'Review Fix Request',
-              _Mode.view => 'Fix Request',
-              _ => 'Request Attendance Fix',
+              _Mode.review => 'Review Attendance Request',
+              _Mode.view => 'Attendance Request',
+              _ => 'New Attendance Request',
             },
             subtitle: who.isEmpty
                 ? null
@@ -292,7 +292,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
           const _Notice(
             icon: Icons.lock_outline,
             text:
-                'This Day Is Approved, Corrections Go Through A Fix Request.',
+                'This Day Is Approved, Change The Punches And Send An Attendance Request.',
           ),
         if (_mode == _Mode.review)
           const _Notice(
@@ -308,7 +308,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
           figures: _figures,
           date: _date,
           entries: _entries,
-          editable: _editable && !locked,
+          editable: _editable,
           onAdd: _addPunchAt,
           onEdit: _editPunch,
           onMove: _movePunch,
@@ -583,7 +583,6 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
 
   Widget _bar() {
     final conflict = _figures.conflicts > 0;
-    final locked = (_day?.locked ?? false) && _mode == _Mode.request;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.screen,
@@ -631,7 +630,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
                 if (_editable)
                   IconButton(
                     tooltip: 'Add Punch',
-                    onPressed: locked ? null : _addPunch,
+                    onPressed: _addPunch,
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                 if (_editable && _dirty)
@@ -651,7 +650,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
                       style: const TextStyle(fontSize: 12, color: AppColors.ink3),
                     ),
                   ),
-                ..._actions(conflict: conflict, locked: locked),
+                ..._actions(conflict: conflict),
               ],
             ),
           ],
@@ -660,7 +659,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
     );
   }
 
-  List<Widget> _actions({required bool conflict, required bool locked}) {
+  List<Widget> _actions({required bool conflict}) {
     final hint = conflict ? 'Resolve The Conflicting Punches First' : null;
     Widget tip(Widget child) =>
         hint == null ? child : Tooltip(message: hint, child: child);
@@ -720,7 +719,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
               label: 'Submit Request',
               compact: true,
             expand: false,
-              onPressed: _busy || locked || conflict || !ready ? null : _submit,
+              onPressed: _busy || conflict || !ready ? null : _submit,
             ),
           ),
         ];
@@ -766,7 +765,7 @@ class _EditorState extends ConsumerState<PunchFixEditorScreen> {
 
   Future<void> _submit() async {
     final reason = await _ask(
-      'Request Attendance Fix',
+      'New Attendance Request',
       'Why Do These Punches Need A Fix?',
     );
     if (reason == null) return;

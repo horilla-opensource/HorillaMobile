@@ -20,6 +20,7 @@ import '../../features/auth/ui/sign_in_screen.dart';
 import '../../features/approvals/ui/approvals_screen.dart';
 import '../../features/attendance/data/attendance_models.dart';
 import '../../features/attendance/ui/attendance_screen.dart';
+import '../../features/attendance/ui/monthly_summary_screen.dart';
 import '../../features/punchfix/ui/correction_entry.dart';
 import '../../features/punchfix/ui/punch_fix_editor_screen.dart';
 import '../../features/punchfix/ui/punch_fix_requests_screen.dart';
@@ -175,6 +176,10 @@ GoRouter buildRouter({
                             : FixEditorArgs(date: DateTime.now()),
                       );
                     },
+                  ),
+                  GoRoute(
+                    path: 'summary',
+                    builder: (context, state) => const MonthlySummaryScreen(),
                   ),
                   GoRoute(
                     path: 'fix-requests',

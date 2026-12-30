@@ -43,4 +43,21 @@ void main() {
     expect(find.text('Approve'), findsOneWidget);
     expect(find.text('08:18'), findsOneWidget);
   });
+
+  testWidgets('the menu opens as an offcanvas with both ways to ask', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [punchFixApiProvider.overrideWithValue(_Fake())],
+      child: const MaterialApp(home: PunchFixRequestsScreen()),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('New Attendance Request'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('New Attendance Request'), findsOneWidget);
+    expect(find.text('Request For A Day'), findsOneWidget);
+    expect(find.text('Request For Multiple Dates'), findsOneWidget);
+  });
 }

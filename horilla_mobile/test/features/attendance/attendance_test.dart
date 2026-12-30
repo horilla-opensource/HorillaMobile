@@ -17,6 +17,7 @@ import 'package:horilla_mobile/core/api/api_failure.dart';
 import 'package:horilla_mobile/core/theme/app_theme.dart';
 import 'package:horilla_mobile/features/attendance/data/attendance_api.dart';
 import 'package:horilla_mobile/features/attendance/data/attendance_models.dart';
+import 'package:horilla_mobile/features/attendance/data/summary_models.dart';
 import 'package:horilla_mobile/features/attendance/ui/attendance_screen.dart';
 import 'package:horilla_mobile/l10n/app_localizations.dart';
 import 'package:horilla_mobile/shared/widgets/app_card.dart';
@@ -302,9 +303,29 @@ void main() {
       // Present is counted from the log: two September rows.
       expect(find.bySemanticsLabel('Present 2'), findsOneWidget);
       // A failed lookup is "unknown", never a reassuring zero.
-      expect(find.bySemanticsLabel('Late in —'), findsOneWidget);
-      expect(find.bySemanticsLabel('Early out 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Late In —'), findsOneWidget);
+      expect(find.bySemanticsLabel('Early Out 3'), findsOneWidget);
       handle.dispose();
+    });
+
+    testWidgets('no day-wise summary entry without a summary', (tester) async {
+      await pumpAttendance(tester, load: () async => sample());
+      expect(find.text('Day-Wise Summary'), findsNothing);
+    });
+
+    testWidgets('the day-wise summary entry shows with a summary', (
+      tester,
+    ) async {
+      await pumpAttendance(
+        tester,
+        load: () async => AttendanceOverview(
+          hourAccount: HourAccount.empty,
+          days: const Paged<AttendanceDay>(results: [], count: 0),
+          month: DateTime(2026, 9),
+          summary: MonthlySummary(month: DateTime(2026, 9), days: const []),
+        ),
+      );
+      expect(find.text('Day-Wise Summary'), findsOneWidget);
     });
 
     testWidgets('an unreadable hour account says so', (tester) async {
@@ -331,7 +352,7 @@ void main() {
     ) async {
       await pumpAttendance(tester, load: () async => sample());
 
-      expect(find.text('09:11 — in progress'), findsOneWidget);
+      expect(find.text('09:11 — In Progress'), findsOneWidget);
     });
 
     testWidgets('an empty log explains itself', (tester) async {

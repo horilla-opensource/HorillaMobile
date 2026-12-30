@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_top_bar.dart';
+import '../../../shared/widgets/pressable.dart';
 import '../data/punch_fix_api.dart';
 import '../data/punch_fix_models.dart';
 import 'punch_fix_editor_screen.dart' show FixEditorArgs, pickerTheme;
@@ -116,6 +117,69 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
     ref.invalidate(punchFixListProvider);
   }
 
+  Future<void> _one() async {
+    await context.push('/time/fix', extra: FixEditorArgs(date: DateTime.now()));
+    ref.invalidate(punchFixListProvider);
+  }
+
+  /// The ways to start a request, as an offcanvas like the Requests menu.
+  void _openMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.hero),
+        ),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.x20,
+            0,
+            AppSpace.x20,
+            AppSpace.x20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'New Attendance Request',
+                style: AppText.appBarTitle.copyWith(fontSize: 18),
+              ),
+              const SizedBox(height: AppSpace.x16),
+              _CreateOption(
+                icon: Icons.today_rounded,
+                title: 'Request For A Day',
+                subtitle: 'Fix The Punches Of One Day',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _one();
+                },
+              ),
+              const SizedBox(height: AppSpace.x10),
+              _CreateOption(
+                icon: Icons.date_range_rounded,
+                title: 'Request For Multiple Dates',
+                subtitle: 'Pick A Range Of Days And Fix Them Together',
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _multiple();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(punchFixListProvider(_status));
@@ -124,35 +188,12 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
       body: Column(
         children: [
           AppTopBar(
-            title: 'Fix Requests',
+            title: 'Attendance Requests',
             onBack: () => context.pop(),
-            trailing: PopupMenuButton<String>(
-              color: AppColors.surface,
-              surfaceTintColor: Colors.transparent,
-              shadowColor: const Color(0x33000000),
-              elevation: 8,
-              offset: const Offset(0, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: AppColors.line),
-              ),
+            trailing: IconButton(
+              tooltip: 'New Attendance Request',
               icon: const Icon(Icons.more_vert_rounded, color: AppColors.ink),
-              onSelected: (value) async {
-                if (value == 'multiple') {
-                  await _multiple();
-                } else {
-                  await context.push(
-                    '/time/fix',
-                    extra: FixEditorArgs(date: DateTime.now()),
-                  );
-                  ref.invalidate(punchFixListProvider);
-                }
-              },
-              itemBuilder: (_) => [
-                _menuItem('multiple', Icons.date_range_rounded, 'Request For Multiple Dates'),
-                const PopupMenuDivider(height: 1),
-                _menuItem('one', Icons.today_rounded, 'Request For A Day'),
-              ],
+              onPressed: _openMenu,
             ),
           ),
           Padding(
@@ -205,7 +246,7 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
                         children: const [
                           Padding(
                             padding: EdgeInsets.all(AppSpace.x28),
-                            child: Center(child: Text('No Fix Requests')),
+                            child: Center(child: Text('No Attendance Requests')),
                           ),
                         ],
                       )
@@ -448,23 +489,63 @@ class _FixCard extends StatelessWidget {
   }
 }
 
-PopupMenuItem<String> _menuItem(String value, IconData icon, String label) {
-  return PopupMenuItem<String>(
-    value: value,
-    height: 48,
-    child: Row(
-      children: [
-        Icon(icon, size: 20, color: AppColors.brandStrong),
-        const SizedBox(width: 12),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.ink,
+class _CreateOption extends StatelessWidget {
+  const _CreateOption({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$title, $subtitle',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpace.x14),
+          decoration: BoxDecoration(
+            color: AppColors.bg2,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.iconTile),
+                ),
+                child: Icon(icon, size: 20, color: AppColors.brandStrong),
+              ),
+              const SizedBox(width: AppSpace.x12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppText.cardTitle.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: AppText.meta),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.ink4),
+            ],
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

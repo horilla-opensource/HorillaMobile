@@ -127,7 +127,7 @@ void main() {
     );
     await settleRoute(tester);
 
-    expect(find.text('My attendance'), findsWidgets);
+    expect(find.text('My Attendance'), findsWidgets);
     handle.dispose();
   });
 }

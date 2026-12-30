@@ -6,6 +6,8 @@
 /// to the server's formatting does not silently disagree with the web.
 library;
 
+import 'summary_models.dart';
+
 /// The monthly hour account, `AttendanceOverTime` server-side.
 class HourAccount {
   const HourAccount({
@@ -61,6 +63,10 @@ class HourAccount {
   /// real duration, so the card says so instead of printing it.
   String? get workedLabel => _label(workedHours);
   String? get overtimeLabel => _label(overtime);
+
+  /// What is still expected this month ("3h 02m"); null when nothing is left
+  /// or the figure cannot be read.
+  String? get pendingLabel => _isZero(pendingHours) ? null : _label(pendingHours);
 
   static String? _label(String value) {
     final m = _minutes(value);
@@ -193,6 +199,7 @@ class AttendanceOverview {
     DateTime? month,
     this.lateIns,
     this.earlyOuts,
+    this.summary,
   }) : _month = month;
 
   final HourAccount hourAccount;
@@ -207,6 +214,10 @@ class AttendanceOverview {
   final int? lateIns;
   final int? earlyOuts;
 
+  /// The month as the server's Monthly Summary works it out. Null on a server
+  /// that does not have it; the hour account is then the older figure.
+  final MonthlySummary? summary;
+
   DateTime get month =>
       _month ?? DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -216,6 +227,12 @@ class AttendanceOverview {
   ];
 
   int get presentDays => daysInMonth.length;
+
+  /// What the Present counter shows: the summary's count, which counts a half
+  /// day as half, else the rows of the log.
+  String get presentLabel => summary == null
+      ? '$presentDays'
+      : MonthlySummary.count(summary!.present);
 
   /// Months the loaded days cover, newest first; always includes the current
   /// one. The month picker offers exactly these, so it can never offer a

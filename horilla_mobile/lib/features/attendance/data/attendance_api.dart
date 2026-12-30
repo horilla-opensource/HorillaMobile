@@ -7,6 +7,7 @@ import '../../../core/api/error_interceptor.dart';
 import '../../../core/auth/session.dart';
 import 'attendance_models.dart';
 import 'correction_models.dart';
+import 'summary_models.dart';
 
 class AttendanceApi {
   AttendanceApi(this._dio);
@@ -56,14 +57,26 @@ class AttendanceApi {
         day.format(first),
         day.format(last),
       );
+      final summary = await fetchMonthlySummary(first);
 
       return AttendanceOverview(
-        hourAccount: _hourAccountFor(
-          responses[0].data,
-          employeeId: employeeId,
-          month: monthName,
-          year: month.year,
-        ),
+        // The monthly summary's hours when the server has it: the older
+        // hour-account row ignores regularised days and edited hours.
+        hourAccount: summary != null
+            ? HourAccount(
+                month: monthName,
+                year: '${month.year}',
+                workedHours: MonthlySummary.hhmm(summary.workedSeconds),
+                pendingHours: MonthlySummary.hhmm(summary.pendingSeconds),
+                overtime: MonthlySummary.hhmm(summary.overtimeSeconds),
+              )
+            : _hourAccountFor(
+                responses[0].data,
+                employeeId: employeeId,
+                month: monthName,
+                year: month.year,
+              ),
+        summary: summary,
         days: responses[1].data is Map<String, dynamic>
             ? Paged.fromJson<AttendanceDay>(
                 responses[1].data as Map<String, dynamic>,
@@ -77,6 +90,24 @@ class AttendanceApi {
     } on DioException catch (e) {
       final failure = e.error;
       throw failure is ApiFailure ? failure : const ApiUnknown();
+    }
+  }
+
+  /// The month's day-wise statuses and hours, worked out by the server the
+  /// way the web Monthly Summary does. Null on a server without the endpoint
+  /// (or when it fails), so the screen falls back to the older figures.
+  Future<MonthlySummary?> fetchMonthlySummary(DateTime month) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        '/attendance/my-monthly-summary/',
+        queryParameters: {'month': DateFormat('yyyy-MM').format(month)},
+      );
+      return MonthlySummary.fromJson(
+        response.data,
+        DateTime(month.year, month.month),
+      );
+    } on DioException {
+      return null;
     }
   }
 
