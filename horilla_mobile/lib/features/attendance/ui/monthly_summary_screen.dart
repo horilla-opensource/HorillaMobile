@@ -736,49 +736,54 @@ class _Fact extends StatelessWidget {
 class _Legend extends StatelessWidget {
   const _Legend();
 
+  /// Short names, so the whole key fits on two lines.
   static const _items = [
     ('P', 'Present', 'present'),
     ('HD', 'Half Day', 'half_present'),
     ('HA', 'Half Absent', 'half_absent'),
-    ('PH', 'Partial Hours', 'partial_hours'),
-    ('SH', 'Short Hours', 'short'),
+    ('PH', 'Partial', 'partial_hours'),
+    ('SH', 'Short', 'short'),
     ('A', 'Absent', 'absent'),
-    ('PL', 'Paid Leave', 'paid_leave'),
-    ('UL', 'Unpaid Leave', 'unpaid_leave'),
+    ('PL', 'Paid', 'paid_leave'),
+    ('UL', 'Unpaid', 'unpaid_leave'),
     ('H', 'Holiday', 'holiday'),
     ('', 'Week Off', 'week_off'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final label = AppText.meta.copyWith(fontSize: 10);
     return AppCard(
-      padding: const EdgeInsets.all(AppSpace.x14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.x10,
+        vertical: AppSpace.x10,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
-            spacing: AppSpace.x14,
-            runSpacing: AppSpace.x10,
+            spacing: AppSpace.x8,
+            runSpacing: AppSpace.x6,
             children: [
-              for (final (code, label, status) in _items)
+              for (final (code, name, status) in _items)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
-                      width: 28,
-                      height: 24,
-                      child: _Chip(status: status, code: code, radius: 7),
+                      width: 20,
+                      height: 14,
+                      child: _Chip(status: status, code: code, radius: 4),
                     ),
-                    const SizedBox(width: 7),
-                    Text(label, style: AppText.meta),
+                    const SizedBox(width: 3),
+                    Text(name, style: label),
                   ],
                 ),
             ],
           ),
-          const SizedBox(height: AppSpace.x12),
+          const SizedBox(height: AppSpace.x6),
           Text(
             'Two Codes, Like P/SH, Are The Two Halves Of The Day.',
-            style: AppText.meta.copyWith(color: AppColors.ink4),
+            style: label.copyWith(color: AppColors.ink4, fontSize: 9.5),
           ),
         ],
       ),
