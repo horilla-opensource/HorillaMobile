@@ -11,6 +11,8 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_primitives.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/pressable.dart';
+import '../../punchfix/data/punch_fix_api.dart';
+import '../../punchfix/ui/punch_fix_editor_screen.dart' show FixEditorArgs;
 import '../../roster/data/roster_api.dart';
 import '../data/request_models.dart';
 import '../data/requests_api.dart';
@@ -105,7 +107,19 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
               children: [
                 for (var i = 0; i < visible.length; i++) ...[
                   if (i > 0) const Divider(height: 1, color: AppColors.line2),
-                  _RequestRow(request: visible[i]),
+                  _RequestRow(
+                    request: visible[i],
+                    // an attendance fix request opens in its editor, as it does from its own list
+                    onTap: visible[i].kind == RequestKind.attendance
+                        ? () async {
+                            await context.push(
+                              '/time/fix',
+                              extra: FixEditorArgs(requestId: visible[i].id),
+                            );
+                            ref.invalidate(requestInboxProvider);
+                          }
+                        : null,
+                  ),
                 ],
               ],
             ),
@@ -117,6 +131,8 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
   void _openMenu(BuildContext context) {
     // Read once as the menu opens: a server with no roster gets no entry.
     final showRoster = Modules.attendance && ref.read(rosterSupportedProvider);
+    final showFix =
+        Modules.attendance && (ref.read(punchFixSupportedProvider).value ?? false);
     // Only on servers that report the helpdesk module as installed.
     final showHelpdesk =
         Modules.helpdesk &&
@@ -182,6 +198,18 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
                   context.push('/requests/asset');
                 },
               ),
+              if (showFix) ...[
+                const SizedBox(height: AppSpace.x10),
+                _CreateOption(
+                  icon: Icons.edit_calendar_outlined,
+                  title: 'Attendance Requests',
+                  subtitle: 'Fix Punches And Follow Your Requests',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.push('/time/fix-requests');
+                  },
+                ),
+              ],
               if (showHelpdesk) ...[
                 const SizedBox(height: AppSpace.x10),
                 _CreateOption(
@@ -342,9 +370,10 @@ class _CreateOption extends StatelessWidget {
 }
 
 class _RequestRow extends StatelessWidget {
-  const _RequestRow({required this.request});
+  const _RequestRow({required this.request, this.onTap});
 
   final WorkRequest request;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +382,7 @@ class _RequestRow extends StatelessWidget {
       if (request.detail != null) request.detail!,
     ].join(' · ');
 
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.x16,
         vertical: AppSpace.x12,
@@ -383,6 +412,7 @@ class _RequestRow extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
 
   StatusTone _tone(RequestState state) => switch (state) {

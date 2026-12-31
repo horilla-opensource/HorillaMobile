@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:horilla_mobile/features/punchfix/data/punch_fix_models.dart';
 import 'package:horilla_mobile/features/requests/data/request_models.dart';
 
 void main() {
@@ -385,6 +386,36 @@ void main() {
       });
       expect(option?.available, 0);
       expect(option?.name, 'Laptops');
+    });
+  });
+
+  group('attendance fix requests', () {
+    FixRequest fix(String status, {String reason = 'Forgot To Punch', int changes = 2}) =>
+        FixRequest(
+          id: 9,
+          employee: const FixPerson(id: 1, name: 'A'),
+          day: DateTime(2026, 12, 29),
+          status: status,
+          reason: reason,
+          figures: const FixFigures(),
+          changeCount: changes,
+        );
+
+    test('the status words map onto the list states', () {
+      expect(WorkRequest.fromFix(fix('requested')).state, RequestState.pending);
+      expect(WorkRequest.fromFix(fix('approved')).state, RequestState.approved);
+      expect(WorkRequest.fromFix(fix('rejected')).state, RequestState.rejected);
+      expect(WorkRequest.fromFix(fix('cancelled')).state, RequestState.cancelled);
+    });
+
+    test('it is titled by its reason, dated by its day and counts its changes', () {
+      final request = WorkRequest.fromFix(fix('requested'));
+      expect(request.kind, RequestKind.attendance);
+      expect(request.id, 9);
+      expect(request.title, 'Forgot To Punch');
+      expect(request.date, DateTime(2026, 12, 29));
+      expect(request.detail, '2 Changes');
+      expect(WorkRequest.fromFix(fix('requested', reason: '')).title, 'Attendance Request');
     });
   });
 }

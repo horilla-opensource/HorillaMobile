@@ -12,13 +12,14 @@
 library;
 
 import '../../../core/api/attachment.dart';
+import '../../punchfix/data/punch_fix_models.dart';
 
 enum RequestKind {
   shift('Shift change'),
   workType('Work type'),
   asset('Asset'),
   reimbursement('Reimbursement'),
-  attendance('Attendance fix');
+  attendance('Attendance request');
 
   const RequestKind(this.label);
 
@@ -117,6 +118,21 @@ class WorkRequest {
       detail: detail.isEmpty ? null : detail,
     );
   }
+
+  /// An attendance fix request: its id opens the fix editor, its day is the date.
+  static WorkRequest fromFix(FixRequest fix) => WorkRequest(
+    id: fix.id,
+    kind: RequestKind.attendance,
+    title: fix.reason.isEmpty ? 'Attendance Request' : fix.reason,
+    state: switch (fix.status) {
+      'approved' => RequestState.approved,
+      'rejected' => RequestState.rejected,
+      'cancelled' => RequestState.cancelled,
+      _ => RequestState.pending,
+    },
+    date: fix.day,
+    detail: fix.changeCount > 0 ? '${fix.changeCount} Changes' : null,
+  );
 
   static WorkRequest? fromReimbursement(Object? value) {
     if (value is! Map<String, dynamic>) return null;

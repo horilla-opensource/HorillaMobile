@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,24 +6,29 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/api/api_failure.dart';
+import '../../../core/auth/session.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/pressable.dart';
+import '../../../shared/widgets/search_field.dart';
 import '../data/punch_fix_api.dart';
 import '../data/punch_fix_models.dart';
 import 'date_range_sheet.dart';
-import 'punch_fix_editor_screen.dart' show FixEditorArgs;
+import 'punch_fix_editor_screen.dart' show FixEditorArgs, askReason;
 
 /// The attendance fix requests the person may see: their own and, for a
 /// manager or admin, their team's, with Approve and Reject on a waiting one.
 final punchFixListProvider = FutureProvider.autoDispose
-    .family<({List<FixRequest> rows, int count}), String>(
-      (ref, status) => ref
+    .family<({List<FixRequest> rows, int count}), ({String status, String search})>(
+      (ref, query) => ref
           .watch(punchFixApiProvider)
-          .requests(status: status.isEmpty ? null : status),
+          .requests(
+            status: query.status.isEmpty ? null : query.status,
+            search: query.search,
+          ),
     );
 
 class PunchFixRequestsScreen extends ConsumerStatefulWidget {
@@ -34,6 +40,33 @@ class PunchFixRequestsScreen extends ConsumerStatefulWidget {
 
 class _ListState extends ConsumerState<PunchFixRequestsScreen> {
   String _status = '';
+  String _search = '';
+  bool _sawOthers = false;
+  final _searchBox = TextEditingController();
+  Timer? _typing;
+
+  ({String status, String search}) get _query => (status: _status, search: _search);
+
+  /// Searching by person is for those who see other people's requests: a manager, someone who may approve attendance, or anyone whose list already holds a request that is not their own.
+  bool get _canSearch {
+    final caps = ref.read(sessionProvider)?.capabilities;
+    return _sawOthers ||
+        (caps != null && (caps.isManager || caps.can('approve_attendance')));
+  }
+
+  void _type(String text) {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _search = text.trim());
+    });
+  }
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _searchBox.dispose();
+    super.dispose();
+  }
 
   static const _filters = [
     ('', 'All'),
@@ -63,34 +96,15 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
   }
 
   Future<void> _reject(FixRequest fix) async {
-    final controller = TextEditingController();
-    final note = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reject This Request'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Tell The Employee Why It Is Rejected',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (controller.text.trim().isEmpty) return;
-              Navigator.pop(context, controller.text.trim());
-            },
-            child: const Text('Reject'),
-          ),
-        ],
-      ),
+    final note = await askReason(
+      context,
+      title: 'Reject This Request',
+      label: 'Tell The Employee Why It Is Rejected',
+      confirm: 'Reject',
+      hint: 'Write A Short Note',
+      missing: 'A Note Is Required',
+      icon: Icons.highlight_off_rounded,
     );
-    controller.dispose();
     if (note == null) return;
     try {
       await ref.read(punchFixApiProvider).answer(fix.id, 'reject', note: note);
@@ -176,7 +190,11 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final list = ref.watch(punchFixListProvider(_status));
+    final list = ref.watch(punchFixListProvider(_query));
+    final rows = list.asData?.value.rows;
+    if (rows != null && !_sawOthers && rows.any((f) => f.canReview || !f.isOwner)) {
+      _sawOthers = true;
+    }
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Column(
@@ -213,9 +231,23 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
               ),
             ),
           ),
+          if (_canSearch)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.screen,
+                AppSpace.x8,
+                AppSpace.screen,
+                AppSpace.x4,
+              ),
+              child: AppSearchField(
+                controller: _searchBox,
+                onChanged: _type,
+                hint: 'Search By Name, Badge Or Reason',
+              ),
+            ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () async => ref.refresh(punchFixListProvider(_status).future),
+              onRefresh: () async => ref.refresh(punchFixListProvider(_query).future),
               child: list.when(
                 loading: () => ListView(
                   children: const [
@@ -237,10 +269,16 @@ class _ListState extends ConsumerState<PunchFixRequestsScreen> {
                 ),
                 data: (data) => data.rows.isEmpty
                     ? ListView(
-                        children: const [
+                        children: [
                           Padding(
-                            padding: EdgeInsets.all(AppSpace.x28),
-                            child: Center(child: Text('No Attendance Requests')),
+                            padding: const EdgeInsets.all(AppSpace.x28),
+                            child: Center(
+                              child: Text(
+                                _search.isEmpty
+                                    ? 'No Attendance Requests'
+                                    : 'No Request Matches Your Search',
+                              ),
+                            ),
                           ),
                         ],
                       )

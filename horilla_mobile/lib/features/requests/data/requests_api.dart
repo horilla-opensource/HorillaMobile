@@ -5,6 +5,7 @@ import '../../../core/api/api_failure.dart';
 import '../../../core/api/attachment.dart';
 import '../../../core/api/paging.dart';
 import '../../../core/auth/session.dart';
+import '../../punchfix/data/punch_fix_api.dart';
 import 'request_models.dart';
 
 class RequestsApi {
@@ -209,9 +210,24 @@ final requestsApiProvider = Provider<RequestsApi>(
   (ref) => RequestsApi(ref.watch(apiClientProvider).dio),
 );
 
-final requestInboxProvider = FutureProvider<RequestInbox>((ref) {
+final requestInboxProvider = FutureProvider<RequestInbox>((ref) async {
   final selfId = ref.watch(sessionProvider)?.user.id ?? 0;
-  return ref.watch(requestsApiProvider).fetchInbox(selfId: selfId);
+  final inbox = await ref.watch(requestsApiProvider).fetchInbox(selfId: selfId);
+  // The person's own attendance fix requests sit in the same list; a server
+  // without them, or a failure, leaves the rest as it was.
+  var fixes = const <WorkRequest>[];
+  try {
+    if (await ref.watch(punchFixSupportedProvider.future)) {
+      final mine = await ref
+          .read(punchFixApiProvider)
+          .requests(scope: 'mine');
+      fixes = mine.rows.map(WorkRequest.fromFix).toList();
+    }
+  } catch (_) {}
+  if (fixes.isEmpty) return inbox;
+  return RequestInbox(
+    requests: [...inbox.requests, ...fixes]..sort(WorkRequest.newestFirst),
+  );
 });
 
 final shiftOptionsProvider = FutureProvider<List<RequestOption>>((ref) {
