@@ -36,6 +36,7 @@ class FaceStatus {
     this.authorizationRequired = false,
     this.authorizationMethod = 'assisted',
     this.webBlocked = false,
+    this.sideFace = true,
     this.bypass = false,
     this.canAuthorize = false,
     this.authorizePassword = true,
@@ -61,6 +62,10 @@ class FaceStatus {
   /// `assisted` (a manager signs in on this phone) or `request` (a manager approves later).
   final String authorizationMethod;
   final bool webBlocked;
+
+  /// A punch needs the head turned to the side as well as a straight photo.
+  /// On unless the company turned the side check off.
+  final bool sideFace;
 
   /// A manager lifted the face check for a while.
   final bool bypass;
@@ -96,6 +101,7 @@ class FaceStatus {
           ? 'request'
           : 'assisted',
       webBlocked: json['web_blocked'] == true,
+      sideFace: json['side_face'] != false,
       bypass: json['bypass'] == true,
       canAuthorize: json['can_authorize'] == true,
       authorizePassword: json['authorize_password'] != false,
@@ -157,13 +163,16 @@ class FaceRefusal implements Exception {
 class FaceFrames {
   const FaceFrames({
     required this.neutral,
-    required this.turned,
     required this.challenge,
+    this.turned,
     this.turnedOther,
   });
 
   final Uint8List neutral;
-  final Uint8List turned;
+
+  /// The head turned to one side; null when the company asks for one straight
+  /// photo only.
+  final Uint8List? turned;
 
   /// The head turned the other way; registration takes three photos.
   final Uint8List? turnedOther;

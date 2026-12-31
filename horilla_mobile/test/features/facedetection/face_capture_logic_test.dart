@@ -90,6 +90,13 @@ void main() {
       expect(check.turning, isTrue);
     });
 
+    test('a one photo check is complete once the straight photo is taken', () {
+      final check = LiveCheck(steps: 1);
+      expect(check.steps, 1);
+      feed(check, 4, yaw: 3);
+      expect(check.record(faceCount: 1, yaw: 3), LiveAction.captureNeutral);
+    });
+
     test('a face that looks away resets the run', () {
       final check = LiveCheck();
       feed(check, 4, yaw: 3);

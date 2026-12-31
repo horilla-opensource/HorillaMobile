@@ -255,7 +255,10 @@ class _FaceCaptureScreenState extends ConsumerState<FaceCaptureScreen> {
   CameraController? _controller;
   FaceDetector? _detector;
   _Status _status = _Status.starting;
-  late final LiveCheck _check = LiveCheck(steps: widget.purpose.poses);
+  late LiveCheck _check = LiveCheck(steps: widget.purpose.poses);
+
+  /// Photos this check takes: the purpose's, or one for a punch when the company turned the side check off.
+  late int _poses = widget.purpose.poses;
   bool _processing = false;
   bool _capturing = false;
   bool _finished = false;
@@ -300,9 +303,16 @@ class _FaceCaptureScreenState extends ConsumerState<FaceCaptureScreen> {
     });
     try {
       final api = ref.read(facedetectionApiProvider);
-      _challenge = widget.purpose == FacePurpose.authorize
-          ? await api.authorizeChallenge(widget.username ?? '')
-          : await api.challenge(widget.purpose.apiName);
+      if (widget.purpose == FacePurpose.authorize) {
+        _challenge = await api.authorizeChallenge(widget.username ?? '');
+      } else {
+        final issued = await api.challenge(widget.purpose.apiName);
+        _challenge = issued.token;
+        if (widget.purpose == FacePurpose.punch && !issued.sideFace) {
+          _poses = 1; // the company asks for one straight photo only
+          _check = LiveCheck(steps: 1);
+        }
+      }
     } on ApiFailure catch (failure) {
       _fail(failure.message);
       return;
@@ -572,6 +582,12 @@ class _FaceCaptureScreenState extends ConsumerState<FaceCaptureScreen> {
   Future<void> _takeNeutral(CameraController controller) async {
     _neutral = await _shoot(controller);
     if (!mounted) return;
+    if (_poses == 1 && _challenge != null) {
+      _finished =
+          true; // no head turn is asked for: the straight photo is the whole check
+      _done();
+      return;
+    }
     setState(() {});
     await controller.startImageStream(_onFrame);
   }
@@ -580,7 +596,7 @@ class _FaceCaptureScreenState extends ConsumerState<FaceCaptureScreen> {
   /// check carries on to the other side.
   Future<void> _takeTurned(CameraController controller) async {
     if (_neutral == null || _challenge == null) return;
-    if (widget.purpose.poses >= 3) {
+    if (_poses >= 3) {
       _turned = await _shoot(controller);
       if (!mounted) return;
       setState(() {});
@@ -599,7 +615,7 @@ class _FaceCaptureScreenState extends ConsumerState<FaceCaptureScreen> {
     _done(turned: _turned!, other: other);
   }
 
-  void _done({required Uint8List turned, Uint8List? other}) {
+  void _done({Uint8List? turned, Uint8List? other}) {
     if (!mounted) return;
     setState(() => _status = _Status.working);
     context.pop(
@@ -1012,17 +1028,19 @@ class _Reference extends StatelessWidget {
                     state: _state(1),
                   ),
                 ),
-                const SizedBox(width: AppSpace.x8),
-                Expanded(
-                  child: _PoseTile(
-                    icon: three
-                        ? Icons.arrow_back_rounded
-                        : Icons.swap_horiz_rounded,
-                    title: three ? 'Turn Left Or Right' : 'Turn Your Head',
-                    note: three ? '' : 'Slowly, Either Side',
-                    state: _state(2),
+                if (steps >= 2) ...[
+                  const SizedBox(width: AppSpace.x8),
+                  Expanded(
+                    child: _PoseTile(
+                      icon: three
+                          ? Icons.arrow_back_rounded
+                          : Icons.swap_horiz_rounded,
+                      title: three ? 'Turn Left Or Right' : 'Turn Your Head',
+                      note: three ? '' : 'Slowly, Either Side',
+                      state: _state(2),
+                    ),
                   ),
-                ),
+                ],
                 if (three) ...[
                   const SizedBox(width: AppSpace.x8),
                   Expanded(

@@ -35,6 +35,21 @@ void main() {
       expect(status.isRegistered, isFalse);
     });
 
+    test(
+      'the side face check is asked for unless the server says it is off',
+      () {
+        expect(FaceStatus.fromJson({'enabled': true}).sideFace, isTrue);
+        expect(
+          FaceStatus.fromJson({'enabled': true, 'side_face': true}).sideFace,
+          isTrue,
+        );
+        expect(
+          FaceStatus.fromJson({'enabled': true, 'side_face': false}).sideFace,
+          isFalse,
+        );
+      },
+    );
+
     test('an unknown state is not a registered face', () {
       final status = FaceStatus.fromJson({'enabled': true, 'status': 'new'});
       expect(status.registration, FaceRegistration.notRegistered);

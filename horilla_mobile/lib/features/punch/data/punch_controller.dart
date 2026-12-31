@@ -136,7 +136,8 @@ class PunchController {
 
   /// Sends the punch, then drops the screens whose data it just changed.
   ///
-  /// [face] is the live check's two photos when the server wants one; they go
+  /// [face] is the live check's photos (a straight one, and a head turn unless
+  /// the company turned the side check off) when the server wants them; they go
   /// with the punch and the server alone decides whether they pass.
   Future<void> submit(PunchPreparation preparation, {FaceFrames? face}) async {
     final dio = _ref.read(apiClientProvider).dio;
@@ -164,10 +165,11 @@ class PunchController {
                   face.neutral,
                   filename: 'face.jpg',
                 ),
-                'face_image_turn': MultipartFile.fromBytes(
-                  face.turned,
-                  filename: 'face_turn.jpg',
-                ),
+                if (face.turned case final turned?)
+                  'face_image_turn': MultipartFile.fromBytes(
+                    turned,
+                    filename: 'face_turn.jpg',
+                  ),
                 'face_challenge': face.challenge,
               }),
       );

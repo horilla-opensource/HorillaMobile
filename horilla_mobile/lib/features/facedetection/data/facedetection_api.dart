@@ -46,16 +46,21 @@ class FacedetectionApi {
   });
 
   /// A one-time prompt for a live check. [purpose] is `register` or `punch`.
-  Future<String> challenge(String purpose) => _run(() async {
-    final response = await _dio.get<dynamic>(
-      _url('challenge/'),
-      queryParameters: {'purpose': purpose},
-    );
-    final data = response.data;
-    final token = data is Map ? data['challenge'] : null;
-    if (token is! String) throw const ApiUnknown();
-    return token;
-  });
+  /// [sideFace] says whether the check also asks for a head turn.
+  Future<({String token, bool sideFace})> challenge(String purpose) =>
+      _run(() async {
+        final response = await _dio.get<dynamic>(
+          _url('challenge/'),
+          queryParameters: {'purpose': purpose},
+        );
+        final data = response.data;
+        final token = data is Map ? data['challenge'] : null;
+        if (token is! String) throw const ApiUnknown();
+        return (
+          token: token,
+          sideFace: data is Map && data['side_face'] != false,
+        );
+      });
 
   /// Registers the face. [grant] is the one-time token from [authorize].
   Future<FaceStatus> register(FaceFrames frames, {String? grant}) =>
@@ -67,10 +72,11 @@ class FacedetectionApi {
               frames.neutral,
               filename: 'face.jpg',
             ),
-            'image_turn': MultipartFile.fromBytes(
-              frames.turned,
-              filename: 'face_turn.jpg',
-            ),
+            if (frames.turned case final turned?)
+              'image_turn': MultipartFile.fromBytes(
+                turned,
+                filename: 'face_turn.jpg',
+              ),
             if (frames.turnedOther != null)
               'image_turn_other': MultipartFile.fromBytes(
                 frames.turnedOther!,
@@ -153,10 +159,11 @@ class FacedetectionApi {
           frames.neutral,
           filename: 'face.jpg',
         ),
-        'face_image_turn': MultipartFile.fromBytes(
-          frames.turned,
-          filename: 'face_turn.jpg',
-        ),
+        if (frames.turned case final turned?)
+          'face_image_turn': MultipartFile.fromBytes(
+            turned,
+            filename: 'face_turn.jpg',
+          ),
         'challenge': frames.challenge,
         'request_id': ?requestId,
       }),

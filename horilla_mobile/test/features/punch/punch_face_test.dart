@@ -85,6 +85,30 @@ void main() {
     expect(files, containsAll(['face_image', 'face_image_turn']));
   });
 
+  test(
+    'a straight photo alone goes with the punch when no side turn is asked',
+    () async {
+      final adapter = _Adapter(200, '{"message":"Clocked-In"}');
+      await _container(adapter)
+          .read(punchControllerProvider)
+          .submit(
+            const PunchPreparation(isClockingIn: true),
+            face: FaceFrames(
+              neutral: Uint8List.fromList([1, 2, 3]),
+              challenge: 'one-time',
+            ),
+          );
+
+      final form = adapter.seen!.data as FormData;
+      final files = form.files.map((f) => f.key).toList();
+      expect(files, ['face_image']);
+      expect(
+        {for (final f in form.fields) f.key: f.value}['face_challenge'],
+        'one-time',
+      );
+    },
+  );
+
   test('a punch with no face check is sent as it always was', () async {
     final adapter = _Adapter(200, '{"message":"Clocked-In"}');
     await _container(adapter)
