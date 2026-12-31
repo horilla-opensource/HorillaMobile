@@ -20,6 +20,8 @@ class PunchFixTimeline extends StatefulWidget {
     required this.onAdd,
     required this.onEdit,
     required this.onMove,
+    this.original,
+    this.originalFigures,
   });
 
   final FixFigures figures;
@@ -29,6 +31,12 @@ class PunchFixTimeline extends StatefulWidget {
   final ValueChanged<DateTime> onAdd;
   final ValueChanged<int> onEdit;
   final void Function(int index, DateTime time) onMove;
+
+  /// The day's punches as they were before the changes; when set, the card offers to show them while a button is held.
+  final List<PunchEntry>? original;
+
+  /// What the day added up to before the changes, shown with [original].
+  final FixFigures? originalFigures;
 
   @override
   State<PunchFixTimeline> createState() => _PunchFixTimelineState();
@@ -47,6 +55,7 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
   static const _maxZoom = 16.0;
 
   double _zoom = 1;
+  bool _showOriginal = false;
   DateTime? _cursor;
   int? _drag;
   DateTime? _dragTime;
@@ -294,7 +303,9 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
 
   @override
   Widget build(BuildContext context) {
-    final f = widget.figures;
+    final f = _showOriginal && widget.originalFigures != null
+        ? widget.originalFigures!
+        : widget.figures;
     final busy = _drag != null || _pointers.length >= 2;
     return AppCard(
       padding: const EdgeInsets.fromLTRB(
@@ -370,7 +381,9 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
                 physics: busy
                     ? const NeverScrollableScrollPhysics()
                     : const ClampingScrollPhysics(),
-                child: Listener(
+                child: IgnorePointer(
+                  ignoring: _showOriginal,
+                  child: Listener(
                   onPointerDown: _onDown,
                   onPointerMove: _onMove,
                   onPointerUp: _onUp,
@@ -384,7 +397,9 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
                     painter: _Painter(
                       figures: f,
                       date: widget.date,
-                      entries: widget.entries,
+                      entries: _showOriginal && widget.original != null
+                          ? widget.original!
+                          : widget.entries,
                       drag: _drag,
                       dragTime: _dragTime,
                       zoom: _zoom,
@@ -392,18 +407,24 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
                     ),
                   ),
                 ),
+                ),
               );
             },
           ),
           const SizedBox(height: 8),
-          Row(
+          LayoutBuilder(
+            builder: (context, row) => Row(
             children: [
-              Flexible(
-                child: FittedBox(
+              // the zoom chips give way first on a narrow card; the toggle and the total keep their size
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Container(
-                    padding: const EdgeInsets.all(3),
+                    height: 30,
+                    padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       color: AppColors.bg2,
                       borderRadius: BorderRadius.circular(20),
@@ -417,9 +438,10 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
                             onTap: () => _preset(z),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
+                              height: 26,
+                              alignment: Alignment.center,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 5,
+                                horizontal: 9,
                               ),
                               decoration: BoxDecoration(
                                 color: (_zoom - z).abs() < .25
@@ -439,7 +461,7 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
                               child: Text(
                                 '${z.toInt()}×',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: (_zoom - z).abs() < .25
                                       ? AppColors.ink
@@ -452,19 +474,45 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
                     ),
                   ),
                 ),
+                ),
               ),
-              const Spacer(),
-              const Icon(Icons.timer_outlined, size: 16, color: AppColors.ink3),
-              const SizedBox(width: 5),
-              Text(
-                _worked(f.worked),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.info,
+              const SizedBox(width: AppSpace.x12),
+              // the toggle and the total are one block at one size; only a very narrow card scales it
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: row.maxWidth * .62),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.timer_outlined,
+                        size: 16,
+                        color: AppColors.ink3,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _worked(f.worked),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.info,
+                        ),
+                      ),
+                      // the toggle closes the row, at the right edge
+                      if (widget.original != null) ...[
+                        const SizedBox(width: 10),
+                        _HoldOriginal(
+                          held: _showOriginal,
+                          onChanged: (v) => setState(() => _showOriginal = v),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],
+          ),
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
@@ -487,6 +535,14 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
               ],
             ),
           ),
+          if (widget.original != null)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'Hold Original To See The Punches Before These Changes',
+                style: TextStyle(fontSize: 11, color: AppColors.ink4),
+              ),
+            ),
           if (widget.editable)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -496,6 +552,55 @@ class _PunchFixTimelineState extends State<PunchFixTimeline> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A pill that shows the day as it was before the changes for as long as it is held down.
+class _HoldOriginal extends StatelessWidget {
+  const _HoldOriginal({required this.held, required this.onChanged});
+
+  final bool held;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Hold To See The Punches Before These Changes',
+      child: Listener(
+        onPointerDown: (_) => onChanged(true),
+        onPointerUp: (_) => onChanged(false),
+        onPointerCancel: (_) => onChanged(false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: 30,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: held ? AppColors.ink : AppColors.bg2,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.visibility_outlined,
+                size: 15,
+                color: held ? AppColors.surface : AppColors.ink2,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'Original',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: held ? AppColors.surface : AppColors.ink2,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

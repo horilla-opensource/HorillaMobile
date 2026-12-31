@@ -104,5 +104,48 @@ void main() {
       expect(over.first, {'op': 'delete', 'id': 9});
       expect(over.length, 3);
     });
+
+    test('a moved punch is copied as the day ends with it, not only the added ones', () {
+      final moved = {
+        '2026-12-01': DayEdit(
+          ops: [
+            {'op': 'update', 'id': 2, 'code': 1, 'time': '2026-12-01T18:00:00'},
+          ],
+          all: true,
+          at: 1,
+          result: [
+            {'code': 0, 'time': '2026-12-01T09:00:00'},
+            {'code': 1, 'time': '2026-12-01T18:00:00'},
+          ],
+        ),
+      };
+      final ops = copiedOps(
+        edits: moved,
+        day: DateTime(2026, 12, 3),
+        own: const [],
+        override: false,
+      );
+      expect(ops.map((o) => o['time']), [
+        '2026-12-03T09:00:00',
+        '2026-12-03T18:00:00',
+      ]);
+      expect(moved.values.first.toJson()['final'], isNotNull);
+    });
+  });
+
+  group('FixFigures', () {
+    FixFigures figures(Map<String, dynamic> json) => FixFigures.fromJson(json);
+
+    test('a day meets its minimum hours when the summary calls it a full day', () {
+      expect(figures({'cell': 'P'}).met, isTrue);
+      expect(figures({'cell': 'HD'}).met, isFalse);
+      expect(figures({'cell': 'SH'}).met, isFalse);
+    });
+
+    test('an older server sends no cell, so nothing pending decides it', () {
+      expect(figures({'worked': '08:00:00', 'pending': '00:00:00'}).met, isTrue);
+      expect(figures({'worked': '03:00:00', 'pending': '05:00:00'}).met, isFalse);
+      expect(figures({}).cell, isEmpty);
+    });
   });
 }

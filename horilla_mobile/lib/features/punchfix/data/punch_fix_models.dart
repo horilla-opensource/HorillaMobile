@@ -165,6 +165,7 @@ class FixFigures {
     this.pairs = 0,
     this.conflicts = 0,
     this.open = false,
+    this.cell = '',
     this.shift = '',
     this.shiftStart,
     this.shiftEnd,
@@ -189,6 +190,9 @@ class FixFigures {
   final int pairs;
   final int conflicts;
   final bool open;
+
+  /// The code the day-wise summary shows for the day: P, HD, SH or A; blank from an older server.
+  final String cell;
   final String shift;
   final String? shiftStart;
   final String? shiftEnd;
@@ -200,6 +204,11 @@ class FixFigures {
   final List<DateTime> stray;
 
   static const empty = FixFigures();
+
+  /// Whether the day reaches its minimum hours: a full day in the summary.
+  bool get met => cell.isNotEmpty
+      ? cell == 'P'
+      : pending == '00:00:00' && worked != '00:00:00';
 
   /// "Conflict", "Open", "Complete" or "No Punches".
   String get status => conflicts > 0
@@ -228,6 +237,7 @@ class FixFigures {
       pairs: (json['pairs'] as num?)?.toInt() ?? 0,
       conflicts: (json['conflicts'] as num?)?.toInt() ?? 0,
       open: json['open'] == true,
+      cell: (json['cell'] as String?) ?? '',
       shift: (json['shift'] as String?) ?? '',
       shiftStart: json['shift_start'] as String?,
       shiftEnd: json['shift_end'] as String?,
@@ -410,17 +420,46 @@ class FixDay {
 /// left alone takes the punches added on the day last edited for all.
 @immutable
 class DayEdit {
-  const DayEdit({required this.ops, required this.all, required this.at});
+  const DayEdit({
+    required this.ops,
+    required this.all,
+    required this.at,
+    this.result,
+    this.conflicts = 0,
+    this.met = false,
+  });
 
   final List<Map<String, dynamic>> ops;
   final bool all;
   final int at;
 
-  Map<String, dynamic> toJson() => {'ops': ops, 'all': all, 'at': at};
+  /// The punches the day ends with ({code, time}); a day meant for all hands these to the others.
+  final List<Map<String, dynamic>>? result;
+
+  /// How many punches still conflict on the day; a request is not sent while any does.
+  final int conflicts;
+
+  /// Whether the day reached its minimum hours with these edits.
+  final bool met;
+
+  Map<String, dynamic> toJson() => {
+    'ops': ops,
+    'all': all,
+    'at': at,
+    if (result != null) 'final': result,
+  };
+
+  /// The punches this edit hands to the other days: what the day ends with, else what it added.
+  List<Map<String, dynamic>> get handed => result != null
+      ? result!
+      : [
+          for (final o in ops)
+            if (o['op'] == 'add') {'code': o['code'], 'time': o['time']},
+        ];
 }
 
-/// The punches a day left alone takes from the day edited for all: the added
-/// ones moved to this date, and with [override] the day's own removed.
+/// The punches a day left alone takes from the day edited for all: the ones
+/// that day ends with moved to this date, and with [override] the day's own removed.
 List<Map<String, dynamic>> copiedOps({
   required Map<String, DayEdit> edits,
   required DateTime day,
@@ -429,10 +468,9 @@ List<Map<String, dynamic>> copiedOps({
 }) {
   String? source;
   for (final entry in edits.entries) {
-    final adds = entry.value.ops.any((o) => o['op'] == 'add');
     if (entry.key != dayKey(day) &&
         entry.value.all &&
-        adds &&
+        entry.value.handed.isNotEmpty &&
         (source == null || entry.value.at > edits[source]!.at)) {
       source = entry.key;
     }
@@ -443,12 +481,11 @@ List<Map<String, dynamic>> copiedOps({
   return [
     for (final e in own)
       if (e.id != null) {'op': 'delete', 'id': e.id},
-    for (final o in edits[source]!.ops)
-      if (o['op'] == 'add')
-        {
-          'op': 'add',
-          'code': o['code'],
-          'time': stamp(DateTime.parse(o['time'] as String).add(gap)),
-        },
+    for (final o in edits[source]!.handed)
+      {
+        'op': 'add',
+        'code': o['code'],
+        'time': stamp(DateTime.parse(o['time'] as String).add(gap)),
+      },
   ];
 }

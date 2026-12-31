@@ -68,6 +68,7 @@ class PunchFixApi {
   Future<({List<FixRequest> rows, int count})> requests({
     String? status,
     String? scope,
+    String search = '',
     int page = 1,
   }) async {
     try {
@@ -78,6 +79,7 @@ class PunchFixApi {
           'page_size': 50,
           if (status != null) 'status': status,
           if (scope != null) 'scope': scope,
+          if (search.trim().isNotEmpty) 'search': search.trim(),
         },
       );
       final body = (response.data as Map).cast<String, dynamic>();
@@ -123,6 +125,32 @@ class PunchFixApi {
           if (employeeId != null) 'employee_id': employeeId,
         },
       );
+    } on DioException catch (e) {
+      _fail(e);
+    }
+  }
+
+  /// What each day of a range holds, by date: validated, clean, open, conflict, punches or empty.
+  /// An older server has no such route; the days then carry no colour.
+  Future<Map<String, String>> days(
+    DateTime from,
+    DateTime till, {
+    int? employeeId,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        '/attendance/punch-fix/days/',
+        queryParameters: {
+          'from': dayKey(from),
+          'till': dayKey(till),
+          if (employeeId != null) 'employee_id': employeeId,
+        },
+      );
+      final body = (response.data as Map).cast<String, dynamic>();
+      return {
+        for (final d in (body['days'] as List? ?? const []))
+          if (d is Map) '${d['date']}': '${d['state']}',
+      };
     } on DioException catch (e) {
       _fail(e);
     }

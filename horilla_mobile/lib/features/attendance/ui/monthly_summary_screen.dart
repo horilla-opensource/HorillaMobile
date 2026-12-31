@@ -741,7 +741,6 @@ class _Legend extends StatelessWidget {
     ('P', 'Present', 'present'),
     ('HD', 'Half Day', 'half_present'),
     ('HA', 'Half Absent', 'half_absent'),
-    ('PH', 'Partial', 'partial_hours'),
     ('SH', 'Short', 'short'),
     ('A', 'Absent', 'absent'),
     ('PL', 'Paid', 'paid_leave'),
